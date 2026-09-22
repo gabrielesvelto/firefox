@@ -2,11 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+use crate::crash_generation::AnnotationsDescriptor;
+
 use super::{BreakpadProcessId, CrashGenerator};
 
 use anyhow::Result;
 use crash_helper_common::{
-    crash_annotations::CrashAnnotation, messages, ApplicationInfo, ExtraCrashData, RawProcessHandle,
+    crash_annotations::CrashAnnotation, messages, ApplicationInfo, RawProcessHandle,
 };
 use mozannotation_server::{AnnotationData, CAnnotation};
 use std::{
@@ -81,16 +83,17 @@ impl CrashGenerator {
 
         if res != FALSE {
             let process_id = BreakpadProcessId { pid, handle };
-            let extra_data = ExtraCrashData {
-                error: None,
-                annotations: vec![CAnnotation {
-                    id: CrashAnnotation::WindowsErrorReporting as u32,
-                    data: AnnotationData::ByteBuffer(vec![1]),
-                }],
+            let descriptor = AnnotationsDescriptor {
+                process: handle,
+                // SAFETY: Calling `GetProcessId()` is always safe
+                main_process: self.main_process_handle.equals_raw(handle),
             };
-
-            let annotations = super::retrieve_annotations(handle, super::ProcessType::Child);
-            let error = self.finalize_crash_report(handle, annotations, Some(&extra_data), &path);
+            let mut annotations = self.gather_annotations(descriptor, /* extra_data */ None);
+            annotations.insert(
+                CrashAnnotation::WindowsErrorReporting as u32,
+                AnnotationData::ByteBuffer(vec![1u8]),
+            );
+            let error = self.finalize_crash_report(annotations, &path, /* error */ None);
             self.insert_crash_report(&process_id, &path, error);
         }
 

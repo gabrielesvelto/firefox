@@ -23,7 +23,9 @@ use windows_sys::Win32::{
     Storage::FileSystem::{ReadFile, WriteFile},
     System::{
         Pipes::ConnectNamedPipe,
-        Threading::{CreateEventA, GetCurrentProcess, ResetEvent, SetEvent, INFINITE},
+        Threading::{
+            CreateEventA, GetCurrentProcess, GetProcessId, ResetEvent, SetEvent, INFINITE,
+        },
         IO::{CancelIoEx, GetOverlappedResultEx, OVERLAPPED},
     },
 };
@@ -79,6 +81,20 @@ impl ProcessHandle {
         Ok(ProcessHandle(unsafe {
             OwnedHandle::from_raw_handle(handle as RawHandle)
         }))
+    }
+
+    // Returns `true` if this process is the same as the oen represented by
+    // the `other` raw handle. This is an actual check that the process is the
+    // same, not a bitwise comparison.
+    pub fn equals_raw(&self, other: RawProcessHandle) -> bool {
+        // SAFETY: Calling `GetProcessId()` is always safe.
+        let this_pid = unsafe { GetProcessId(self.as_raw_handle()) };
+        // SAFETY: Calling `GetProcessId()` is always safe.
+        let other_pid = unsafe { GetProcessId(other) };
+
+        // If we encounter an error one or both values will be 0, always
+        // return false when this happens.
+        (other_pid != 0 && this_pid != 0) && (this_pid == other_pid)
     }
 }
 
