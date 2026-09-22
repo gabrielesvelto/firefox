@@ -3,13 +3,12 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use crash_helper_common::crash_annotations::CrashAnnotation::{
-    self, AvailablePageFile, AvailablePhysicalMemory, AvailableSwapMemory, AvailableVirtualMemory,
+    AvailablePageFile, AvailablePhysicalMemory, AvailableSwapMemory, AvailableVirtualMemory,
     TotalPageFile, TotalPhysicalMemory,
 };
-use mozannotation_server::CAnnotation;
 use procfs_core::{FromRead, Meminfo};
 
-use crate::{crash_generation::make_annotation_u64, memory_info::MemoryInfo};
+use crate::memory_info::MemoryInfo;
 
 impl MemoryInfo {
     pub(crate) fn collect() -> MemoryInfo {
