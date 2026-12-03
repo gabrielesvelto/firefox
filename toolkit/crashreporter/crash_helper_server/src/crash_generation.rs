@@ -310,7 +310,7 @@ fn make_annotation_str(id: CrashAnnotation, data: &str) -> CAnnotation {
     }
 }
 
-fn make_annotation_u64(id: CrashAnnotation, data: u64) -> CAnnotation {
+pub(crate) fn make_annotation_u64(id: CrashAnnotation, data: u64) -> CAnnotation {
     CAnnotation {
         id: id as u32,
         data: AnnotationData::ByteBuffer(data.to_ne_bytes().to_vec()),
